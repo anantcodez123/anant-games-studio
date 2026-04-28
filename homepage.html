@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Anant Games Studio</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        body {
+            margin: 0;
+            background: #05050a;
+            font-family: 'Segoe UI', sans-serif;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        /* Neon Header */
+        .header {
+            width: 100%;
+            padding: 25px 0;
+            text-align: center;
+            font-size: 38px;
+            font-weight: bold;
+            color: #ff1a1a;
+            text-shadow: 0 0 25px #ff1a1a;
+            position: sticky;
+            top: 0;
+            background: #05050a;
+            z-index: 100;
+        }
+
+        /* Scroll Section */
+        .game-list {
+            margin-top: 20px;
+            padding: 20px;
+        }
+
+        /* Game Card */
+        .game-card {
+            background: #0a0a14;
+            border: 2px solid #222;
+            border-radius: 15px;
+            padding: 15px;
+            margin: 20px auto;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 0 25px rgba(0,255,255,0.1);
+            transition: 0.2s;
+        }
+
+        .game-card:hover {
+            transform: scale(1.03);
+            box-shadow: 0 0 35px rgba(0,255,255,0.3);
+        }
+
+        .game-img {
+    width: 100%;
+    height: auto; /* ✅ keeps full image visible */
+    object-fit: contain; /* ✅ prevents cropping */
+    border-radius: 12px;
+    border: 2px solid #333;
+    background: #000; /* optional, fills empty space */
+}
+
+        .game-title {
+            font-size: 26px;
+            margin-top: 15px;
+            text-shadow: 0 0 10px #00f2ff;
+        }
+
+        .play-btn {
+            margin-top: 15px;
+            padding: 12px 25px;
+            background: #00f2ff;
+            color: #05050a;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 0 15px #00f2ff;
+        }
+
+        .play-btn:hover {
+            background: #0ff;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">Anant Games Studio</div>
+
+    <div class="game-list">
+
+        <!-- Block Blast -->
+        <div class="game-card">
+            <img src="blockblast.png" class="game-img">
+            <div class="game-title">Block Blast Ultimate</div>
+            <button class="play-btn" onclick="location.href='blockblast.html'">Play</button>
+        </div>
+
+        <!-- Fortnite-like -->
+        <div class="game-card">
+            <img src="fortnitev1.png" class="game-img">
+            <div class="game-title">Fortnite V1</div>
+            <button class="play-btn" onclick="location.href='fortnitev1.html'">Play</button>
+        </div>
+
+        <!-- Snake -->
+        <div class="game-card">
+            <img src="snake.png" class="game-img">
+            <div class="game-title">Snake</div>
+            <button class="play-btn" onclick="location.href='snake.html'">Play</button>
+        </div>
+
+        <!-- Tic Tac Toe -->
+        <div class="game-card">
+            <img src="tictactoe.png" class="game-img">
+            <div class="game-title">Tic Tac Toe</div>
+            <button class="play-btn" onclick="location.href='tic tac toe.html'">Play</button>
+        </div>
+
+    </div>
+
+</body>
+</html>

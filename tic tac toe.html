@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Tic-Tac-Toe | Anant Games Studio</title>
+    <style>
+        :root {
+            --neon-blue: #00d2ff;
+            --neon-pink: #ff007f;
+            --yt-red: #ff0000;
+            --bg-dark: #0f0f0f;
+            --ui-white: #ffffff;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: white;
+            font-family: 'Roboto', 'Segoe UI', sans-serif;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* YouTube Style Header */
+        header {
+            width: 100%;
+            padding: 12px 0;
+            background: var(--ui-white);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+            z-index: 10;
+        }
+
+        #back-btn {
+            margin-left: 20px;
+            color: var(--yt-red);
+            text-decoration: none;
+            font-weight: bold;
+            border: 2px solid var(--yt-red);
+            padding: 6px 18px;
+            border-radius: 4px;
+            transition: 0.3s;
+        }
+
+        #back-btn:hover {
+            background: var(--yt-red);
+            color: white;
+        }
+
+        h1 {
+            font-size: 22px;
+            color: var(--yt-red);
+            margin: 0;
+            flex-grow: 1;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        .game-container {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+        }
+
+        .controls {
+            margin-bottom: 30px;
+            display: flex;
+            gap: 15px;
+        }
+
+        /* FIXED: Select Dropdown Colors */
+        select {
+            background: var(--ui-white);
+            color: #333333; /* Dark text for visibility */
+            border: 1px solid #ccc;
+            padding: 10px 15px;
+            font-size: 14px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            outline: none;
+        }
+
+        select option {
+            background: white;
+            color: black;
+        }
+
+        .reset-btn {
+            background: var(--yt-red);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 14px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        .reset-btn:hover {
+            background: #cc0000;
+        }
+
+        /* Neon Board */
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 100px);
+            grid-template-rows: repeat(3, 100px);
+            gap: 15px;
+            padding: 20px;
+            border: 2px solid #222;
+            border-radius: 15px;
+            background: #000;
+        }
+
+        .cell {
+            width: 100px;
+            height: 100px;
+            background: #111;
+            border: 1px solid #222;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 50px;
+            font-weight: 900;
+            cursor: pointer;
+            border-radius: 8px;
+        }
+
+        .cell.x {
+            color: var(--neon-pink);
+            text-shadow: 0 0 10px var(--neon-pink), 0 0 20px var(--neon-pink);
+        }
+
+        .cell.o {
+            color: var(--neon-blue);
+            text-shadow: 0 0 10px var(--neon-blue), 0 0 20px var(--neon-blue);
+        }
+
+        #status {
+            margin-top: 25px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #aaa;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <a href="homepage.html" id="back-btn">← BACK</a>
+        <h1>Anant Games Studio</h1>
+        <div style="width: 110px;"></div>
+    </header>
+
+    <div class="game-container">
+        <div class="controls">
+            <select id="difficulty">
+                <option value="easy">BOT: EASY</option>
+                <option value="medium">BOT: MEDIUM</option>
+                <option value="hard">BOT: CHAMPIONSHIP</option>
+            </select>
+            <button class="reset-btn" onclick="resetGame()">RESET GAME</button>
+        </div>
+
+        <div class="board" id="board">
+            <div class="cell" data-index="0" onclick="playerMove(0)"></div>
+            <div class="cell" data-index="1" onclick="playerMove(1)"></div>
+            <div class="cell" data-index="2" onclick="playerMove(2)"></div>
+            <div class="cell" data-index="3" onclick="playerMove(3)"></div>
+            <div class="cell" data-index="4" onclick="playerMove(4)"></div>
+            <div class="cell" data-index="5" onclick="playerMove(5)"></div>
+            <div class="cell" data-index="6" onclick="playerMove(6)"></div>
+            <div class="cell" data-index="7" onclick="playerMove(7)"></div>
+            <div class="cell" data-index="8" onclick="playerMove(8)"></div>
+        </div>
+
+        <div id="status">YOUR TURN (X)</div>
+    </div>
+
+    <script>
+        // ... Logic remains the same as before ...
+        let board = ["", "", "", "", "", "", "", "", ""];
+        let gameActive = true;
+        const player = "X";
+        const bot = "O";
+
+        function playerMove(index) {
+            if (board[index] === "" && gameActive) {
+                makeMove(index, player);
+                if (gameActive) {
+                    document.getElementById('status').innerText = "AI THINKING...";
+                    setTimeout(botMove, 600);
+                }
+            }
+        }
+
+        function makeMove(index, symbol) {
+            board[index] = symbol;
+            const cell = document.querySelector(`[data-index='${index}']`);
+            cell.innerText = symbol;
+            cell.classList.add(symbol.toLowerCase());
+            checkResult();
+        }
+
+        function botMove() {
+            if (!gameActive) return;
+            const diff = document.getElementById('difficulty').value;
+            let move;
+
+            if (diff === "easy") move = getRandomMove();
+            else if (diff === "medium") move = getMediumMove();
+            else move = getHardMove();
+
+            makeMove(move, bot);
+            if (gameActive) document.getElementById('status').innerText = "YOUR TURN (X)";
+        }
+
+        function getRandomMove() {
+            let available = board.map((v, i) => v === "" ? i : null).filter(v => v !== null);
+            return available[Math.floor(Math.random() * available.length)];
+        }
+
+        function getMediumMove() {
+            for (let i = 0; i < 9; i++) {
+                if (board[i] === "") {
+                    board[i] = bot;
+                    if (checkWinner(board) === bot) { board[i] = ""; return i; }
+                    board[i] = player;
+                    if (checkWinner(board) === player) { board[i] = ""; return i; }
+                    board[i] = "";
+                }
+            }
+            return getRandomMove();
+        }
+
+        function getHardMove() {
+            let bestScore = -Infinity;
+            let move;
+            for (let i = 0; i < 9; i++) {
+                if (board[i] === "") {
+                    board[i] = bot;
+                    let score = minimax(board, 0, false);
+                    board[i] = "";
+                    if (score > bestScore) { bestScore = score; move = i; }
+                }
+            }
+            return move;
+        }
+
+        function minimax(currBoard, depth, isMax) {
+            let result = checkWinner(currBoard);
+            if (result !== null) return result === "O" ? 10 : result === "X" ? -10 : 0;
+            if (isMax) {
+                let best = -Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (currBoard[i] === "") {
+                        currBoard[i] = bot;
+                        best = Math.max(best, minimax(currBoard, depth + 1, false));
+                        currBoard[i] = "";
+                    }
+                }
+                return best;
+            } else {
+                let best = Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (currBoard[i] === "") {
+                        currBoard[i] = player;
+                        best = Math.min(best, minimax(currBoard, depth + 1, true));
+                        currBoard[i] = "";
+                    }
+                }
+                return best;
+            }
+        }
+
+        function checkWinner(b) {
+            const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+            for (let w of wins) {
+                if (b[w[0]] && b[w[0]] === b[w[1]] && b[w[0]] === b[w[2]]) return b[w[0]];
+            }
+            return b.includes("") ? null : "tie";
+        }
+
+        function checkResult() {
+            let res = checkWinner(board);
+            if (res) {
+                gameActive = false;
+                const s = document.getElementById('status');
+                if (res === "tie") s.innerText = "DRAW!";
+                else s.innerText = res === "X" ? "YOU WIN!" : "BOT WINS!";
+                s.style.color = "white";
+            }
+        }
+
+        function resetGame() {
+            board = ["", "", "", "", "", "", "", "", ""];
+            gameActive = true;
+            document.getElementById('status').innerText = "YOUR TURN (X)";
+            document.getElementById('status').style.color = "#aaa";
+            document.querySelectorAll('.cell').forEach(c => {
+                c.innerText = "";
+                c.classList.remove('x', 'o');
+            });
+        }
+    </script>
+</body>
+</html>

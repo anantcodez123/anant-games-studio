@@ -1,0 +1,317 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Robot Strike | Anant Games Studio</title>
+    <style>
+        /* Layout Styling */
+        body {
+            margin: 0;
+            background: #121212;
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            width: 100%;
+            padding: 10px 0;
+            background: #1a1a1a;
+            border-bottom: 1px solid #333;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        #back-btn {
+            margin-left: 20px;
+            color: #aaa;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 14px;
+            border: 1px solid #444;
+            padding: 5px 15px;
+            border-radius: 4px;
+        }
+
+        #back-btn:hover { background: #333; color: white; }
+
+        h1 {
+            font-size: 20px;
+            color: #ff0000;
+            margin: 0;
+            flex-grow: 1;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* The "YouTube Player" Container */
+        #game-container {
+            position: relative;
+            width: 80vw;
+            max-width: 1000px;
+            aspect-ratio: 16 / 9;
+            margin-top: 30px;
+            background: #000;
+            border: 4px solid #333;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        canvas { width: 100% !important; height: 100% !important; outline: none; }
+
+        /* Game UI overlays */
+        #ui { position: absolute; top: 15px; left: 15px; color: #fff; pointer-events: none; text-shadow: 2px 2px 4px #000; }
+        .stat { font-size: 20px; font-weight: bold; }
+       
+        #crosshair {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            color: #00ff00; font-size: 24px; pointer-events: none;
+        }
+
+        #menu {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); display: flex; flex-direction: column;
+            justify-content: center; align-items: center; color: white; z-index: 100;
+        }
+
+        button {
+            background: #2ecc71; border: none; padding: 12px 30px; font-size: 18px;
+            border-radius: 5px; cursor: pointer; color: white; font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <a href="homepage.html" id="back-btn">← BACK</a>
+        <h1>Anant Games Studio</h1>
+        <div style="width: 100px;"></div> </header>
+
+    <div id="game-container">
+        <div id="ui">
+            <div class="stat" id="hpText">HP: 100</div>
+            <div class="stat" id="killText">KILLS: 0</div>
+        </div>
+
+        <div id="menu">
+            <h2 id="mTitle">ROBOT STRIKE</h2>
+            <p style="margin-bottom: 20px;">WASD/Arrows: Move | Click: Fire</p>
+            <button id="mainBtn" onclick="requestLock()">PLAY GAME</button>
+        </div>
+
+        <div id="crosshair">+</div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+// --- GAME ENGINE ---
+const container = document.getElementById('game-container');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb, 1, 180);
+
+const camera = new THREE.PerspectiveCamera(75, 16/9, 0.1, 1000);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(container.clientWidth, container.clientHeight);
+container.appendChild(renderer.domElement);
+
+const sun = new THREE.DirectionalLight(0xffffff, 1);
+sun.position.set(10, 50, -10);
+scene.add(sun);
+scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+
+// --- PLAYER ---
+let hp = 100, kills = 0, isDead = false;
+let moveF = false, moveB = false, moveL = false, moveR = false;
+let velocity = new THREE.Vector3(), canJump = false;
+const player = new THREE.Object3D();
+player.add(camera);
+player.position.set(0, 2, 0);
+scene.add(player);
+
+// --- GRASS ---
+function createGrassTexture() {
+    const size = 512;
+    const canvas = document.createElement('canvas');
+    canvas.width = size; canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#2d5a27';
+    ctx.fillRect(0, 0, size, size);
+    for (let i = 0; i < 10000; i++) {
+        ctx.fillStyle = `rgba(0, ${50 + Math.random() * 50}, 0, 0.3)`;
+        ctx.fillRect(Math.random() * size, Math.random() * size, 2, 8);
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(50, 50);
+    return tex;
+}
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000), new THREE.MeshPhongMaterial({ map: createGrassTexture() }));
+floor.rotation.x = -Math.PI / 2;
+scene.add(floor);
+
+// --- ROBOTS ---
+let robots = [];
+const bullets = [], enemyBullets = [];
+
+function createRobot(x, z) {
+    const group = new THREE.Group();
+    const mat = new THREE.MeshPhongMaterial({ color: 0x444444 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.1, 0.4), mat);
+    body.position.y = 1.3; group.add(body);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), mat);
+    head.position.y = 2.1; group.add(head);
+    const limbGeo = new THREE.BoxGeometry(0.2, 0.9, 0.2);
+    const lLeg = new THREE.Mesh(limbGeo, mat); lLeg.position.set(-0.25, 0.45, 0); group.add(lLeg);
+    const rLeg = new THREE.Mesh(limbGeo, mat); rLeg.position.set(0.25, 0.45, 0); group.add(rLeg);
+    const gun = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 0.8), new THREE.MeshBasicMaterial({color: 0x000}));
+    gun.position.set(0.4, 1.5, 0.4); group.add(gun);
+    group.position.set(x, 0, z);
+    scene.add(group);
+    return { mesh: group, lLeg, rLeg, hp: 100, lastShot: 0 };
+}
+
+// --- CONTROLS ---
+function requestLock() {
+    if(isDead) restartGame();
+    container.requestPointerLock();
+}
+
+function restartGame() {
+    hp = 100; kills = 0; isDead = false;
+    player.position.set(0, 2, 0);
+    document.getElementById('hpText').innerText = "HP: 100";
+    document.getElementById('killText').innerText = "KILLS: 0";
+    document.getElementById('mainBtn').innerText = "PLAY GAME";
+}
+
+document.addEventListener('pointerlockchange', () => {
+    document.getElementById('menu').style.display = document.pointerLockElement === container ? 'none' : 'flex';
+});
+
+window.addEventListener('keydown', (e) => {
+    if(e.code === 'KeyW' || e.code === 'ArrowUp') moveF = true;
+    if(e.code === 'KeyS' || e.code === 'ArrowDown') moveB = true;
+    if(e.code === 'KeyA' || e.code === 'ArrowLeft') moveL = true;
+    if(e.code === 'KeyD' || e.code === 'ArrowRight') moveR = true;
+    if(e.code === 'Space' && canJump) { velocity.y = 12; canJump = false; }
+});
+window.addEventListener('keyup', (e) => {
+    if(e.code === 'KeyW' || e.code === 'ArrowUp') moveF = false;
+    if(e.code === 'KeyS' || e.code === 'ArrowDown') moveB = false;
+    if(e.code === 'KeyA' || e.code === 'ArrowLeft') moveL = false;
+    if(e.code === 'KeyD' || e.code === 'ArrowRight') moveR = false;
+});
+
+document.addEventListener('mousemove', (e) => {
+    if (document.pointerLockElement === container) {
+        player.rotation.y -= e.movementX * 0.002;
+        camera.rotation.x -= e.movementY * 0.002;
+        camera.rotation.x = Math.max(-1.4, Math.min(1.4, camera.rotation.x));
+    }
+});
+
+document.addEventListener('mousedown', () => {
+    if (document.pointerLockElement !== container || isDead) return;
+    const dir = new THREE.Vector3();
+    camera.getWorldDirection(dir);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.1), new THREE.MeshBasicMaterial({ color: 0x00ff00 }));
+    b.position.copy(player.position); b.position.y -= 0.3;
+    scene.add(b);
+    bullets.push({ mesh: b, dir: dir, life: 100 });
+});
+
+// --- ANIMATE ---
+function animate() {
+    requestAnimationFrame(animate);
+    const delta = 0.016;
+    const time = performance.now();
+
+    if (document.pointerLockElement !== container || isDead) {
+        renderer.render(scene, camera);
+        return;
+    }
+
+    velocity.x -= velocity.x * 10 * delta;
+    velocity.z -= velocity.z * 10 * delta;
+    velocity.y -= 30 * delta;
+
+    const input = new THREE.Vector3();
+    input.z = Number(moveF) - Number(moveB);
+    input.x = Number(moveR) - Number(moveL);
+    input.normalize();
+
+    if (moveF || moveB) velocity.z += input.z * 150 * delta;
+    if (moveL || moveR) velocity.x += input.x * 150 * delta;
+
+    player.translateZ(velocity.z * delta);
+    player.translateX(velocity.x * delta);
+    player.position.y += velocity.y * delta;
+
+    if (player.position.y < 2) { player.position.y = 2; velocity.y = 0; canJump = true; }
+
+    // Bullet Physics
+    [bullets, enemyBullets].forEach((list, idx) => {
+        for (let i = list.length - 1; i >= 0; i--) {
+            const b = list[i];
+            b.mesh.position.addScaledVector(b.dir, 1);
+            b.life--;
+            if (idx === 0) {
+                robots.forEach((r, ri) => {
+                    if (b.mesh.position.distanceTo(r.mesh.position) < 1.5) {
+                        r.hp -= 100; b.life = 0;
+                        if (r.hp <= 0) {
+                            scene.remove(r.mesh); robots.splice(ri, 1);
+                            kills++; document.getElementById('killText').innerText = "KILLS: " + kills;
+                            robots.push(createRobot((Math.random()-0.5)*100, (Math.random()-0.5)*100));
+                        }
+                    }
+                });
+            } else {
+                if (b.mesh.position.distanceTo(player.position) < 1.2) {
+                    hp -= 10; b.life = 0;
+                    document.getElementById('hpText').innerText = "HP: " + Math.max(0, hp);
+                    if (hp <= 0) { isDead = true; document.getElementById('mTitle').innerText = "GAME OVER"; document.getElementById('mainBtn').innerText = "RESTART"; document.exitPointerLock(); }
+                }
+            }
+            if (b.life <= 0) { scene.remove(b.mesh); list.splice(i, 1); }
+        }
+    });
+
+    // Enemy AI
+    robots.forEach(r => {
+        r.mesh.lookAt(player.position.x, 0, player.position.z);
+        const dist = r.mesh.position.distanceTo(player.position);
+        if (dist > 12) {
+            r.mesh.translateZ(0.1);
+            r.lLeg.rotation.x = Math.sin(time * 0.01);
+            r.rLeg.rotation.x = -Math.sin(time * 0.01);
+        } else if (time - r.lastShot > 2000) {
+            const b = new THREE.Mesh(new THREE.SphereGeometry(0.1), new THREE.MeshBasicMaterial({ color: 0xff0000 }));
+            b.position.copy(r.mesh.position); b.position.y += 1.5;
+            const d = new THREE.Vector3().subVectors(player.position, b.position).normalize();
+            scene.add(b); enemyBullets.push({ mesh: b, dir: d, life: 100 });
+            r.lastShot = time;
+        }
+    });
+
+    renderer.render(scene, camera);
+}
+
+for(let i=0; i<8; i++) robots.push(createRobot((Math.random()-0.5)*100, (Math.random()-0.5)*100));
+animate();
+
+window.addEventListener('resize', () => {
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    camera.aspect = container.clientWidth / container.clientHeight;
+    camera.updateProjectionMatrix();
+});
+</script>
+</body>
+</html>

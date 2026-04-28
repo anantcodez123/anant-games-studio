@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Fluid Snake Pro | Anant Games Studio</title>
+    <style>
+        :root { --yt-red: #ff0000; --bg: #030303; }
+        body { background: var(--bg); color: white; font-family: 'Roboto', sans-serif; margin: 0; display: flex; flex-direction: column; align-items: center; overflow: hidden; }
+       
+        header { width: 100%; padding: 12px 0; background: white; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 15px rgba(0,0,0,0.8); z-index: 10; }
+        #back-btn { margin-left: 20px; color: var(--yt-red); text-decoration: none; font-weight: bold; border: 2px solid var(--yt-red); padding: 6px 18px; border-radius: 4px; cursor: pointer; }
+        h1 { font-size: 20px; color: var(--yt-red); margin: 0; flex-grow: 1; text-align: center; text-transform: uppercase; letter-spacing: 2px; }
+
+        .game-wrap { position: relative; margin-top: 50px; }
+        canvas { background: #000; border: 4px solid #444; border-radius: 12px; display: block; image-rendering: auto; box-shadow: 0 0 50px rgba(255,255,255,0.1); }
+       
+        /* In-Screen UI Overlay */
+        #overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9); display: flex; flex-direction: column;
+            justify-content: center; align-items: center; border-radius: 12px;
+            visibility: visible; z-index: 5;
+        }
+
+        .stats-top { position: absolute; top: -45px; width: 100%; display: flex; justify-content: space-between; color: white; font-family: monospace; font-size: 24px; font-weight: bold; text-shadow: 0 0 10px white; }
+        .btn { background: var(--yt-red); border: none; color: white; padding: 16px 50px; border-radius: 30px; cursor: pointer; font-weight: bold; font-size: 18px; text-transform: uppercase; box-shadow: 0 6px 0 #b30000; transition: 0.1s;}
+        .btn:hover { background: #e60000; }
+        .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #b30000; }
+        #final-msg { font-size: 36px; margin-bottom: 10px; color: white; text-transform: uppercase; letter-spacing: 3px; font-weight: 900;}
+        #final-score { font-size: 20px; margin-bottom: 30px; color: #aaa; }
+    </style>
+</head>
+<body>
+
+ <header>
+    <button id="back-btn" onclick="window.location.href='homepage.html'">← BACK</button>
+    <h1>Anant Games Studio</h1>
+    <div style="width: 110px;"></div>
+</header>
+
+
+    <div class="game-wrap">
+        <div class="stats-top">
+            <span>SCORE: <span id="sc">0</span></span>
+            <span>HIGH: <span id="hi">0</span></span>
+        </div>
+       
+        <canvas id="c"></canvas>
+
+        <div id="overlay">
+            <div id="final-msg">SUPER DISCO SNAKE</div>
+            <div id="final-score">Slither to the Rainbow</div>
+            <button class="btn" id="startBtn">START THE PARTY</button>
+        </div>
+    </div>
+
+<script>
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+const scoreEl = document.getElementById("sc");
+const highEl = document.getElementById("hi");
+const overlay = document.getElementById("overlay");
+const finalMsg = document.getElementById("final-msg");
+const finalScore = document.getElementById("final-score");
+const startBtn = document.getElementById("startBtn");
+
+canvas.width = 640; // Adjusted for better grid fit
+canvas.height = 400;
+const TILE_SIZE = 20; // Smaller tiles for more color!
+
+let snake, food, score, highScore = 0, active = false, audio = null;
+let targetAngle = 0;
+
+function init() {
+    snake = {
+        x: 320, y: 200, angle: 0, length: 20, speed: 4, history: []
+    };
+    score = 0;
+    targetAngle = 0;
+    scoreEl.innerText = "0";
+    spawnFood();
+}
+
+function spawnFood() {
+    food = {
+        x: 50 + Math.random() * (canvas.width - 100),
+        y: 50 + Math.random() * (canvas.height - 100)
+    };
+}
+
+function playPop(freq) {
+    if(!audio) return;
+    let o = audio.createOscillator();
+    let g = audio.createGain();
+    o.frequency.setValueAtTime(freq, audio.currentTime);
+    o.frequency.exponentialRampToValueAtTime(50, audio.currentTime + 0.1);
+    g.gain.setValueAtTime(0.08, audio.currentTime);
+    o.connect(g); g.connect(audio.destination);
+    o.start(); o.stop(audio.currentTime + 0.1);
+}
+
+startBtn.onclick = function() {
+    if(!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    overlay.style.visibility = 'hidden';
+    init();
+    active = true;
+};
+
+window.onkeydown = (e) => {
+    const k = e.key.toLowerCase();
+    if(k === 'w' || k === 'arrowup') targetAngle = -Math.PI / 2;
+    if(k === 's' || k === 'arrowdown') targetAngle = Math.PI / 2;
+    if(k === 'a' || k === 'arrowleft') targetAngle = Math.PI;
+    if(k === 'd' || k === 'arrowright') targetAngle = 0;
+};
+
+function update() {
+    if(!active) return;
+
+    let diff = targetAngle - snake.angle;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    snake.angle += diff * 0.2;
+
+    snake.x += Math.cos(snake.angle) * snake.speed;
+    snake.y += Math.sin(snake.angle) * snake.speed;
+
+    snake.history.unshift({x: snake.x, y: snake.y, angle: snake.angle});
+    if(snake.history.length > snake.length * 5) snake.history.pop();
+
+    if(Math.hypot(snake.x - food.x, snake.y - food.y) < 22) {
+        score++;
+        snake.length += 4;
+        scoreEl.innerText = score;
+        if(score > highScore) { highScore = score; highEl.innerText = highScore; }
+        playPop(300 + (score * 25));
+        spawnFood();
+    }
+
+    // Boundary Check
+    if(snake.x < 15 || snake.x > canvas.width - 15 || snake.y < 15 || snake.y > canvas.height - 15) {
+        gameOver();
+    }
+}
+
+function gameOver() {
+    active = false;
+    playPop(80);
+    finalMsg.innerText = "PARTY OVER";
+    finalScore.innerText = "FINAL SCORE: " + score;
+    startBtn.innerText = "RESTART DISCO";
+    overlay.style.visibility = 'visible';
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // 1. Draw Dynamic Rainbow Dance Floor
+    const time = Date.now() / 1000;
+    ctx.lineWidth = 1;
+
+    for (let y = 0; y < canvas.height; y += TILE_SIZE) {
+        for (let x = 0; x < canvas.width; x += TILE_SIZE) {
+            // Complex HSL logic for dynamic rainbow wave
+            let hue = (x * 0.5 + y * 0.5 + time * 60) % 360;
+            // Pulsing opacity based on coordinates
+            let pulse = Math.sin((time * 3) + (x * 0.01) + (y * 0.01)) * 0.5 + 0.5;
+           
+            // Neon Border
+            ctx.strokeStyle = `hsla(${hue}, 100%, 70%, ${0.05 + pulse * 0.15})`;
+            ctx.strokeRect(x+2, y+2, TILE_SIZE-4, TILE_SIZE-4);
+           
+            // Faint fill for checkers effect
+            if ((x / TILE_SIZE + y / TILE_SIZE) % 2 === 0) {
+                ctx.fillStyle = `hsla(${hue}, 100%, 30%, ${0.01 + pulse * 0.02})`;
+                ctx.fillRect(x+2, y+2, TILE_SIZE-4, TILE_SIZE-4);
+            }
+        }
+    }
+
+    // 2. Food (Super Glowing Orb)
+    ctx.shadowBlur = 20; ctx.shadowColor = "red";
+    ctx.fillStyle = "white"; ctx.beginPath(); ctx.arc(food.x, food.y, 8, 0, 7); ctx.fill();
+    ctx.fillStyle = "red"; ctx.beginPath(); ctx.arc(food.x, food.y, 6, 0, 7); ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // 3. Body (Interpolated History)
+    for(let i = 0; i < snake.length; i++) {
+        let index = i * 4;
+        if(index < snake.history.length) {
+            let pos = snake.history[index];
+            let size = 13 - (i * 0.18);
+            if(size < 5) size = 5;
+            // High visibility body color (White -> Cyan gradient)
+            ctx.fillStyle = `hsl(${180 + (i * 0.5)}, 100%, ${90 - (i * 0.5)}%)`;
+            let wobble = active ? Math.sin(Date.now() / 200 + i * 0.5) * 2.5 : 0;
+            ctx.beginPath(); ctx.arc(pos.x + wobble, pos.y + wobble, size, 0, 7); ctx.fill();
+        }
+    }
+
+    // 4. Head with Face (Directional Eyes)
+    ctx.save();
+    ctx.translate(snake.x, snake.y);
+    ctx.rotate(snake.angle);
+    ctx.shadowBlur = 10; ctx.shadowColor = "white";
+    ctx.fillStyle = "white"; ctx.beginPath(); ctx.arc(0, 0, 16, 0, 7); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "black"; ctx.beginPath(); ctx.arc(7, -5, 3, 0, 7); ctx.arc(7, 5, 3, 0, 7); ctx.fill(); // Eyes
+    ctx.restore();
+}
+
+function loop() {
+    update();
+    draw();
+    requestAnimationFrame(loop);
+}
+
+init();
+loop();
+</script>
+</body>
+</html>
